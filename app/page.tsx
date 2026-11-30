@@ -101,7 +101,7 @@ export default async function Home({ searchParams }: {
         {searchStories.length ? <KeyboardNavWrapper articleIds={searchStories.map((story) => story.id)}>{searchStories.map((story) => card(story))}</KeyboardNavWrapper> : <p className="py-8 text-[var(--meta)]">No stories found.</p>}
         {totalPages > 1 && <div className="mt-8"><Suspense><Pagination currentPage={page} totalPages={totalPages} query={query} category={category} /></Suspense></div>}
       </> : <>
-        {hasMarkets && showBrief && <div className="-mx-4 mb-6 md:hidden"><MarketPanel etfs={marketsShown.etfs} petrol={marketsShown.petrol} /></div>}
+        {hasMarkets && showBrief && <div className="-mx-4 -mt-5 mb-6 md:hidden"><MarketPanel etfs={marketsShown.etfs} petrol={marketsShown.petrol} /></div>}
         <AffectsYou total={affectsStories.length} hideRead={hideRead} stories={affectsStories.slice(0, 5).map((story) => ({ id: story.id, title: story.title, forYou: story.forYou, sourceName: story.source.name }))} />
         {edition.selected ? <KeyboardNavWrapper articleIds={[...archive, ...offDuty].map((story) => story.id)}>
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10">

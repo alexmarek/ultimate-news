@@ -1,6 +1,6 @@
 // lib/markets/2026-11-22-visibility.ts
 // EODHD's personal-plan terms forbid displaying its data to others, so ETF quotes are only
-// sent to signed-in fact-check users. Petrol prices (EU Weekly Oil Bulletin) stay public.
+// sent to signed-in fact-check users. Petrol prices (MTS-K data via fuel-prices.eu) stay public.
 
 import type { EtfSnapshot } from './snapshot';
 import type { PetrolSnapshot } from './petrol';
