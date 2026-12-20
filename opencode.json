@@ -17,12 +17,9 @@
       "npm run lint*": "allow",
       "npm test*": "allow",
       "npx tsc --noEmit*": "allow",
-      "git push *": "allow",
       "git checkout *": "allow",
       "git switch *": "allow",
-      "npm install*": "allow",
-      "npm i *": "allow",
-      "vercel deploy*": "allow",
+      "vercel deploy": "allow",
       "vercel": "allow",
       "npx prisma*": "ask",
       "npm run db:*": "ask",
@@ -48,7 +45,12 @@
       "git branch -D*": "deny",
       "cat *.env*": "deny",
       "printenv*": "deny",
-      "env": "deny"
+      "env": "deny",
+      "npm ci*": "ask",
+      "git push -u origin claude/*": "ask",
+      "git push origin claude/*": "ask",
+      "git push -u origin agent/*": "ask",
+      "git push origin agent/*": "ask"
     },
     "read": {
       "*": "allow",
