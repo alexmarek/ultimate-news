@@ -1,6 +1,10 @@
 # Handoff — ultimate-news
 
-**Updated:** 2026-11-14 (release integration in progress)
+**Updated:** 2026-12-28 (home-page speed PR 1 ready for review; PR 2 brief/source balance next)
+
+## Home-page speed (PR 1, branch `agent/2026-12-28-home-speed`)
+
+The home page streams: a shell awaits only search params and the read cookie, while `HomeHeader` and `HomeFeedBody` stream behind Suspense with reserved-height fallbacks. The feed is one narrowly-selected query cached per feed day in `lib/2026-12-28-home-data.ts` (`unstable_cache`, tag `home-feed`, revalidated after successful ingest); hide-read/category/day filtering happens in JS, markets and ETF access stay uncached. `/api/img` is hardened (pinned DNS-checked fetch, 8 MB/10s caps, image-type allow-list, `w` resize parameter) and `sharp` is now a direct dependency. The three variable fonts are subset to latin + latin-ext woff2 (1.1 MB → 447 KB) with a fontkit coverage gate in `scripts/2026-12-28-verify-fonts.mjs`. Baseline and open verification items are in `docs/2026-12-28-home-speed-notes.md`; the proposed (not run) Article index is in `docs/2026-12-28-article-index-proposal.md`. `scripts/check.sh --build` passes with dummy database URLs (265 tests). Unverified until a Vercel preview exists: CLS 0.00 and post-change TTFB. Query timing and `EXPLAIN` were not measured — no non-production database was confirmed this session. Next: merge PR 1, then PR 2 (`agent/2026-12-28-brief-balance`): topicType/tone classification, politics/conflict cap with major-event precedence, Science and Positive News eligible in the brief, new sources (The Conversation Europe/Africa, Christian Science Monitor, Reasons to be Cheerful) and reduced FAZ/EUobserver/Politico limits.
 
 ## Current state
 Next.js and Prisma news aggregator, deployed on Vercel. The evidence-based fact checker is in progress. Alex created a Neon `development` child branch and reported that the local site runs against it. `.env` and `.env.local` contain production configuration. Alex configured `.env.development.local` for local Next.js development. The approved fact-check schema transaction ran on the development branch and a separate read-only inventory confirmed all nine tables.
