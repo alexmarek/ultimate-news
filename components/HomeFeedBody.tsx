@@ -1,0 +1,64 @@
+import AffectsYou from '@/components/AffectsYou';
+import EditionNavigation from '@/components/EditionNavigation';
+import KeyboardNavWrapper from '@/components/KeyboardNavWrapper';
+import MarketPanel from '@/components/MarketPanel';
+import MorningBrief from '@/components/MorningBrief';
+import NewsCard from '@/components/NewsCard';
+import { homeFeedFor, toStories } from '@/lib/2026-12-28-home-data';
+import type { HomeStory } from '@/lib/2026-12-28-home-story';
+import { distinctStories } from '@/lib/2026-11-13-distinct-stories';
+import { selectEdition } from '@/lib/2026-11-13-editions';
+import { pickEditionBrief } from '@/lib/2026-11-13-brief-candidates';
+import { dayLabelParts } from '@/lib/groupByDay';
+import { readMarkets } from '@/lib/markets/snapshot';
+import { visibleMarkets } from '@/lib/markets/2026-11-22-visibility';
+import { canAccess } from '@/lib/fact-check/2026-11-09-auth';
+
+/**
+ * The front page below the header. Reads only the cached feed payload
+ * (per-visitor hide-read/category/day filtering happens in JS), plus the
+ * uncached market snapshot and the per-user ETF access check, which must
+ * never be cached.
+ */
+export default async function HomeFeedBody({ category, day, hideRead, readIds, now }: {
+  category: string; day?: string; hideRead: boolean; readIds: Set<string>; now: Date;
+}) {
+  let stories = toStories(await homeFeedFor(now));
+  if (hideRead) stories = stories.filter((story) => !readIds.has(story.id));
+  if (category && category !== 'all') stories = stories.filter((story) => story.primaryArea === category);
+  const edition = selectEdition(stories, day, now);
+  const newest = selectEdition(stories, undefined, now).selected;
+  const showBrief = (!category || category === 'all') && Boolean(edition.selected && newest && edition.selected.key === newest.key);
+  const dayStories = edition.selected?.items ?? [];
+  const brief = showBrief && newest ? pickEditionBrief(stories, newest.key, now) : [];
+  const remaining = distinctStories(dayStories, brief);
+  const offDuty = showBrief ? remaining.filter((story) => story.primaryArea === 'Travel' || story.primaryArea === 'Positive News') : [];
+  const offDutyIds = new Set(offDuty.map((story) => story.id));
+  const archive = remaining.filter((story) => !offDutyIds.has(story.id));
+  const affectsStories = dayStories.filter((story) => story.forYou).sort((a, b) => (b.importance ?? 0) - (a.importance ?? 0) || b.publishedAt.getTime() - a.publishedAt.getTime());
+  const markets = !category ? await readMarkets() : { etfs: null, petrol: null };
+  // ETF quotes (EODHD, personal licence) only for signed-in fact-check users; petrol stays public.
+  const marketsShown = visibleMarkets(markets, Boolean(markets.etfs) && await canAccess('manage-fact-checks').catch(() => false));
+  const hasMarkets = Boolean(marketsShown.etfs || marketsShown.petrol);
+  const displayLabel = edition.selected ? (() => { const { weekday, day, month } = dayLabelParts(edition.selected.date); return `${weekday} ${day} ${month}`; })() : '';
+  const card = (story: HomeStory, variant: 'lead' | 'row' | 'off-duty' = 'row') => <NewsCard key={story.id} article={story} cluster={story.cluster} isRead={readIds.has(story.id)} dataKbId={story.id} variant={variant} />;
+  const offDutyBlock = offDuty.length > 0 && <aside aria-label="Off duty" className="border-t-[3px] border-[var(--ink)] pt-3"><h2 className="text-label font-bold uppercase tracking-[1.2px]">Off duty</h2>{offDuty.map((story) => card(story, 'off-duty'))}</aside>;
+
+  return <>
+    {hasMarkets && showBrief && <div className="-mx-4 -mt-5 mb-6 md:hidden"><MarketPanel etfs={marketsShown.etfs} petrol={marketsShown.petrol} /></div>}
+    <AffectsYou total={affectsStories.length} hideRead={hideRead} stories={affectsStories.slice(0, 5).map((story) => ({ id: story.id, title: story.title, forYou: story.forYou, sourceName: story.source.name }))} />
+    {edition.selected ? <KeyboardNavWrapper articleIds={[...archive, ...offDuty].map((story) => story.id)}>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10">
+        <div>
+          {showBrief && brief.length > 0 && <MorningBrief articles={brief} readIds={readIds} />}
+          <section aria-labelledby="edition-heading" className={`${showBrief && brief.length ? 'mt-9' : ''} border-t-[3px] border-[var(--ink)] pt-3`}>
+            <h2 id="edition-heading" className="font-serif text-headline font-semibold">{showBrief ? 'Also from ' : ''}{displayLabel}</h2>
+            <div className="mt-2">{archive.length ? archive.map((story, index) => card(story, index === 0 ? 'lead' : 'row')) : <p className="py-4 text-ui text-[var(--meta)]">No other stories in this edition.</p>}</div>
+          </section>
+        </div>
+        <div className="space-y-8">{showBrief && hasMarkets && <div className="hidden md:block"><MarketPanel etfs={marketsShown.etfs} petrol={marketsShown.petrol} /></div>}{offDutyBlock}</div>
+      </div>
+      <EditionNavigation newer={edition.newer} older={edition.older} category={category} hideRead={hideRead} />
+    </KeyboardNavWrapper> : <p className="py-8 text-[var(--meta)]">No stories in the last six days.</p>}
+  </>;
+}
