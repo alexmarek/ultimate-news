@@ -10,7 +10,7 @@ export default function MorningBrief({ articles, readIds }: { articles: HomeStor
   return <section aria-labelledby="brief-heading" className="text-[var(--ink)]">
     <h2 id="brief-heading" className="mb-3 text-label font-bold uppercase tracking-[1.2px] text-[var(--accent)]">Today&apos;s brief</h2>
     <article className="border-b border-[var(--ink)] pb-6">
-      {lead.imageUrl && <Link href={`/article/${lead.id}`} tabIndex={-1} aria-hidden="true" className="relative -mx-4 mb-4 block aspect-[3/2] w-[calc(100%+2rem)] overflow-hidden md:mx-0 md:w-full"><Image src={`/api/img?url=${encodeURIComponent(lead.imageUrl)}&v=2`} alt="" fill sizes="(max-width: 767px) 100vw, (max-width: 1200px) 65vw, 800px" className="object-cover" /></Link>}
+      {lead.imageUrl && <Link href={`/article/${lead.id}`} tabIndex={-1} aria-hidden="true" className="relative -mx-4 mb-4 block aspect-[3/2] w-[calc(100%+2rem)] overflow-hidden md:mx-0 md:w-full"><Image src={`/api/img?url=${encodeURIComponent(lead.imageUrl)}&v=2&w=800`} alt="" fill priority sizes="(max-width: 767px) 100vw, (max-width: 1200px) 65vw, 800px" className="object-cover" /></Link>}
       <h3 className={`font-serif text-[36px] leading-[37px] font-semibold tracking-[-1px] [text-wrap:balance] md:text-lead md:leading-[59px] ${readIds.has(lead.id) ? 'text-[var(--meta)]' : ''}`}><Link href={`/article/${lead.id}`} className="hover:text-[var(--accent)]">{decodeEntities(lead.title)}{readIds.has(lead.id) && <span className="sr-only"> (read)</span>}</Link></h3>
       <div className="mt-4 grid gap-4 md:grid-cols-[1fr_240px]">
         <p className="font-serif text-[20px] leading-[27px] md:text-deck-front">{firstSentence(lead.summary) || lead.excerpt}</p>
