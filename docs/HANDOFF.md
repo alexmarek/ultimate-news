@@ -139,3 +139,7 @@ PR #9 merged as `f39a86c38f20ea55268d0b599e35e0bb67034392`, and Vercel reported 
 ## Local storage cleanup — 2026-11-15
 
 Removed rebuildable project-local Yarn/npm download caches and Next.js/SWC build outputs from the main checkout and both worktrees. Preserved installed `node_modules`, local databases, environment files and worktree source changes. The project directory decreased from approximately 5.6 GB to 965 MB; `npm ls --depth=0` succeeded. Next.js outputs will be recreated when needed.
+
+## Agent rule templates — 2026-12-28
+
+Updated `AGENTS.md`, `CLAUDE.md` and `opencode.json` from dev-kit template 2026-12-26, and created the local-only `.claude/settings.json` from the template. Kept the production-database warning, the Neon `development` branch, both dummy database URLs and the stricter database approval rules, and corrected the facts to 60 tracked test files, the existing `check.yml` CI workflow, and a build that no longer pushes the schema. `scripts/check.sh` was unchanged: it is identical to the template. The dummy-URL quality gate passed on branch `agent/update-rules`; the pull request was left open and unmerged.
