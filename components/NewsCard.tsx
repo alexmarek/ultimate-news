@@ -1,13 +1,13 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import type { Article, Source, Cluster } from '@prisma/client';
 import { formatDistanceToNow } from 'date-fns';
 import { decodeEntities } from '@/lib/text';
 import { summaryPreview } from '@/lib/summary';
 import { SOURCES } from '@/lib/config/sources';
+import type { HomeStory } from '@/lib/2026-12-28-home-story';
 
 export default function NewsCard({ article, cluster, isRead, dataKbId, variant = 'row' }: {
-  article: Article & { source: Source }; cluster: Cluster | null; isRead?: boolean; dataKbId?: string; variant?: 'lead' | 'row' | 'off-duty';
+  article: HomeStory; cluster: HomeStory['cluster']; isRead?: boolean; dataKbId?: string; variant?: 'lead' | 'row' | 'off-duty';
 }) {
   const showImage = Boolean(article.imageUrl && (variant === 'lead' || variant === 'off-duty' || (article.importance ?? 0) >= 3));
   const title = decodeEntities(article.title);

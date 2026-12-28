@@ -1,12 +1,10 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import type { Article, Source } from '@prisma/client';
 import { decodeEntities } from '@/lib/text';
 import { firstSentence } from '@/lib/summary';
+import type { HomeStory } from '@/lib/2026-12-28-home-story';
 
-type BriefArticle = Article & { source: Source };
-
-export default function MorningBrief({ articles, readIds }: { articles: BriefArticle[]; readIds: Set<string> }) {
+export default function MorningBrief({ articles, readIds }: { articles: HomeStory[]; readIds: Set<string> }) {
   const [lead, ...rest] = articles;
   if (!lead) return null;
   return <section aria-labelledby="brief-heading" className="text-[var(--ink)]">
