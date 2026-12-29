@@ -70,6 +70,16 @@ test('daily quotas: world news is the largest section, six travel picks, no musi
   for (const id of ['faz', 'tagesschau', 'tagesschau-wirtschaft']) assert.equal(SOURCES_BY_ID[id].lang, 'de', id);
 });
 
+test('Good News Network excludes the daily "Good News in History" column', () => {
+  const excludeTitle = SOURCES_BY_ID.goodnewsnetwork.excludeTitle;
+  assert.ok(excludeTitle, 'excludeTitle configured');
+  for (const t of ['Good News in History, December 29', 'Good News On This Day in History – December 20']) {
+    assert.ok(excludeTitle.test(t), t);
+  }
+  assert.ok(!excludeTitle.test('Retired Police Dog Gets a Standing Ovation at His Old Beat'));
+  assert.ok(!excludeTitle.test('Good News in History of Spaceflight Takes a Giant Leap Forward'));
+});
+
 test('FAZ.NET is a German-language World News source read from its RSS feed (its pages block server-side requests)', () => {
   const faz = SOURCES_BY_ID.faz;
   assert.ok(faz, 'faz missing');

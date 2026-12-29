@@ -48,6 +48,9 @@ export interface SourceDef {
 /** tagesschau feeds also list TV programmes ("tagesthemen", "Wirtschaft vor acht vom 13.10.2026"). */
 const TAGESSCHAU_PROGRAMMES = /^(tagesschau|tagesthemen|nachtmagazin|tagesschau24|tagesschau in 100 sekunden|wirtschaft vor acht)\b.{0,25}$/i;
 
+/** Good News Network's daily anniversary column ("Good News in History, December 29"), not news. */
+const GOOD_NEWS_IN_HISTORY = /^good news (on this day )?in history\b.{0,40}$/i;
+
 export const SOURCES: SourceDef[] = [
   // --- World News ---
   { id: 'newsonjapan', name: 'News On Japan', url: 'https://newsonjapan.com/', feeds: ['https://newsonjapan.com/rss/top.xml'], category: 'World News', limit: 3, contentKind: 'news', tier: 'tier-1', weight: 0.9 },
@@ -87,7 +90,7 @@ export const SOURCES: SourceDef[] = [
   { id: 'carbonbrief', name: 'Carbon Brief', url: 'https://www.carbonbrief.org/', feeds: ['https://www.carbonbrief.org/feed/'], category: 'Environment', limit: 2, contentKind: 'environment', tier: 'tier-1', weight: 0.9 },
 
   // --- Positive News ---
-  { id: 'goodnewsnetwork', name: 'Good News Network', url: 'https://www.goodnewsnetwork.org', feeds: ['https://www.goodnewsnetwork.org/feed/'], category: 'Positive News', limit: 2, contentKind: 'positive-news', tier: 'tier-2', weight: 0.8 },
+  { id: 'goodnewsnetwork', name: 'Good News Network', url: 'https://www.goodnewsnetwork.org', feeds: ['https://www.goodnewsnetwork.org/feed/'], excludeTitle: GOOD_NEWS_IN_HISTORY, category: 'Positive News', limit: 2, contentKind: 'positive-news', tier: 'tier-2', weight: 0.8 },
   // Constructive journalism: a problem together with what is working against it.
   { id: 'positive-news', name: 'Positive News', url: 'https://www.positive.news/', feeds: ['https://www.positive.news/feed/'], category: 'Positive News', limit: 2, contentKind: 'positive-news', tier: 'tier-1', weight: 0.85 },
   // Constructive journalism: stories about progress and solutions.
