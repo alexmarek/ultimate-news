@@ -137,6 +137,26 @@ test('parseResponse reads importance (clamped to 1-5) and the personal "forYou" 
   assert.equal(parseResponse(reply('"importance": 2, "forYou": "  "'))?.forYou, null);
 });
 
+test('parseResponse reads topicType and tone, rejecting values outside the whitelists', () => {
+  const reply = (meta: string) => GOOD_REPLY.replace('"incomplete": false}', `"incomplete": false, ${meta}}`);
+  const a = parseResponse(reply('"topicType": "politics", "tone": "constructive"'));
+  assert.equal(a?.topicType, 'politics');
+  assert.equal(a?.tone, 'constructive');
+  assert.equal(parseResponse(reply('"topicType": "politics", "tone": "alarming"'))?.tone, null);
+  assert.equal(parseResponse(reply('"topicType": "World News", "tone": "neutral"'))?.topicType, null);
+  assert.equal(parseResponse(GOOD_REPLY)?.topicType, null);
+  assert.equal(parseResponse(GOOD_REPLY)?.tone, null);
+});
+
+test('the prompt asks for topicType and tone and rates importance by real impact, good or bad', () => {
+  const prompt = buildPrompt({ sourceName: 'S', sourceLang: 'en', title: 'T', excerpt: 'E' });
+  assert.ok(prompt.includes('"topicType"'));
+  assert.ok(prompt.includes('"tone"'));
+  assert.ok(prompt.includes('by real impact — good or bad alike'));
+  assert.ok(prompt.includes('A story\'s tone does not cap its importance'));
+  assert.ok(!prompt.includes('are at most 3, however interesting'));
+});
+
 test('the prompt carries the reader profile and the importance scale', () => {
   const prompt = buildPrompt({ sourceName: 'tagesschau', sourceLang: 'de', title: 'Benzinpreise steigen', excerpt: 'Tanken wird teurer.' });
   assert.ok(prompt.includes('Lives in Germany'));

@@ -41,6 +41,8 @@ async function loadHomeFeed(day: string): Promise<HomeFeedDto> {
         importance: true,
         forYou: true,
         primaryArea: true,
+        topicType: true,
+        tone: true,
         publishedAt: true,
         clusterId: true,
         sourceId: true,

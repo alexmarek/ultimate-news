@@ -45,6 +45,8 @@ export default async function SearchResultsView({ query, category, page, hideRea
         importance: true,
         forYou: true,
         primaryArea: true,
+        topicType: true,
+        tone: true,
         publishedAt: true,
         clusterId: true,
         sourceId: true,

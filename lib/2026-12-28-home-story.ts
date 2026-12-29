@@ -14,6 +14,10 @@ export interface HomeStory {
   importance: number | null;
   forYou: string | null;
   primaryArea: string;
+  /** Story type for brief balancing (lib/topicTone.ts); null before classification and for fallback summaries. */
+  topicType: string | null;
+  /** negative | neutral | constructive (lib/topicTone.ts); null before classification and for fallback summaries. */
+  tone: string | null;
   publishedAt: Date;
   clusterId: string | null;
   sourceId: string;

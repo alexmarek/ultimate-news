@@ -12,6 +12,7 @@ import { ENRICH_PROMPT } from '@/lib/ai/prompts';
 import { enrichArticle as fallbackEnrich } from '@/lib/ai/enrich-simple';
 import { isLikelyEnglish } from '@/lib/ai/language';
 import { READER_PROFILE } from '@/lib/config/reader';
+import { parseTone, parseTopicType, type Tone, type TopicType } from '@/lib/topicTone';
 import { MAX_SUMMARY_WORDS, countSummaryWords, countWords, dropMetaCommentary, leadOnlySummary, normalizeSummary, summaryToPlainText } from '@/lib/summary';
 
 export interface EnrichInput {
@@ -35,6 +36,10 @@ export interface EnrichOutput {
   incomplete: boolean;
   /** 1-5 relevance for the reader; null when the fallback summariser was used. */
   importance: number | null;
+  /** Kind of story, independent of the site section (lib/topicTone.ts); null when the fallback summariser was used. */
+  topicType: TopicType | null;
+  /** negative | neutral | constructive; null when the fallback summariser was used. */
+  tone: Tone | null;
   /** One-sentence personal relevance line (AI inference), or null. */
   forYou: string | null;
   /** Travel only: 1-5, how well the article inspires and helps plan a trip (ranks the daily travel pick). */
@@ -106,6 +111,8 @@ interface ParsedReply {
   titleEn: string | null;
   incomplete: boolean;
   importance: number | null;
+  topicType: TopicType | null;
+  tone: Tone | null;
   forYou: string | null;
   inspiration: number | null;
 }
@@ -153,6 +160,8 @@ export function parseResponse(text: string, truncated = false, snippet = false):
     titleEn: typeof meta.titleEn === 'string' && meta.titleEn ? meta.titleEn : null,
     incomplete: meta.incomplete === true,
     importance: score1to5(meta.importance),
+    topicType: parseTopicType(meta.topicType),
+    tone: parseTone(meta.tone),
     forYou: typeof meta.forYou === 'string' && meta.forYou.trim() && meta.forYou.trim().toLowerCase() !== 'null' ? meta.forYou.trim().slice(0, 300) : null,
     inspiration: score1to5(meta.inspiration),
   };
@@ -188,7 +197,7 @@ export function buildRequest(input: EnrichInput, opts: EnrichOptions = {}, now?:
 /** Enrichment without any network call (also used when the ingest time budget is spent). */
 export async function enrichFallback(input: EnrichInput, reason: string): Promise<EnrichOutput> {
   const result = await fallbackEnrich(input);
-  return { ...result, importance: null, forYou: null, inspiration: null, engine: 'fallback', fallbackReason: reason };
+  return { ...result, importance: null, topicType: null, tone: null, forYou: null, inspiration: null, engine: 'fallback', fallbackReason: reason };
 }
 
 export async function enrichArticle(input: EnrichInput, opts: EnrichOptions = {}): Promise<EnrichOutput> {

@@ -30,6 +30,14 @@ export interface SourceDef {
   /** Fetch the feed through api.rss2json.com (for hosts that block server-side requests). */
   viaRss2Json?: boolean;
   category: Area;
+  /**
+   * Sources whose articles do not fit one fixed section (e.g. The
+   * Conversation): the sections this source may be filed under. The
+   * article's `primaryArea` is then derived from the highest-confidence
+   * enriched area among these (see `primaryAreaFor`); `category` stays the
+   * fallback and the key for feed quotas. Omit for single-section sources.
+   */
+  categories?: Area[];
   /** Maximum number of articles this source contributes to the daily feed. */
   limit: number;
   contentKind: string;
@@ -46,14 +54,19 @@ export const SOURCES: SourceDef[] = [
   // German-language: headline and summary are translated to English at ingest. Politics section = World News.
   // Feed instead of a scrape: faz.net answers server-side page requests with an empty 302, but serves its RSS feed.
   // The feed carries only a short teaser, so these summaries are brief (and the article text cannot be fetched either).
-  { id: 'faz', name: 'FAZ.NET', url: 'https://www.faz.net/aktuell/politik/', feeds: ['https://www.faz.net/rss/aktuell/politik/'], lang: 'de', category: 'World News', limit: 3, contentKind: 'news', tier: 'tier-1', weight: 0.9 },
+  { id: 'faz', name: 'FAZ.NET', url: 'https://www.faz.net/aktuell/politik/', feeds: ['https://www.faz.net/rss/aktuell/politik/'], lang: 'de', category: 'World News', limit: 2, contentKind: 'news', tier: 'tier-1', weight: 0.9 },
   // German public broadcaster (ARD), translated: a second German voice next to FAZ's centre-right line.
   { id: 'tagesschau', name: 'tagesschau', url: 'https://www.tagesschau.de/', feeds: ['https://www.tagesschau.de/index~rss2.xml', 'https://www.tagesschau.de/xml/rss2/'], excludeUrl: /sportschau\.de|\/sport\/|\/multimedia\//i, excludeTitle: TAGESSCHAU_PROGRAMMES, lang: 'de', category: 'World News', limit: 2, contentKind: 'news', tier: 'tier-1', weight: 0.95 },
-  { id: 'euobserver', name: 'EUobserver', url: 'https://euobserver.com/', category: 'World News', limit: 2, contentKind: 'news', tier: 'tier-1', weight: 0.9 },
+  { id: 'euobserver', name: 'EUobserver', url: 'https://euobserver.com/', category: 'World News', limit: 1, contentKind: 'news', tier: 'tier-1', weight: 0.9 },
   // Second view on Brussels next to EUobserver.
-  { id: 'politico-europe', name: 'Politico Europe', url: 'https://www.politico.eu/', feeds: ['https://www.politico.eu/feed/'], category: 'World News', limit: 2, contentKind: 'news', tier: 'tier-1', weight: 0.9 },
+  { id: 'politico-europe', name: 'Politico Europe', url: 'https://www.politico.eu/', feeds: ['https://www.politico.eu/feed/'], category: 'World News', limit: 1, contentKind: 'news', tier: 'tier-1', weight: 0.9 },
   // French public international broadcaster: global coverage beyond Europe.
   { id: 'france24', name: 'France 24', url: 'https://www.france24.com/en/', feeds: ['https://www.france24.com/en/rss'], category: 'World News', limit: 2, contentKind: 'news', tier: 'tier-1', weight: 0.9 },
+  // Independent journalism by academics and experts; covers politics, science,
+  // environment and more, so no single section fits — see `categories`.
+  { id: 'conversation-europe', name: 'The Conversation (Europe)', url: 'https://theconversation.com/europe/', feeds: ['https://theconversation.com/europe/articles.atom'], category: 'World News', categories: ['World News', 'Science', 'Environment', 'Positive News', 'Technology', 'Business'], limit: 2, contentKind: 'news', tier: 'tier-1', weight: 0.9 },
+  { id: 'conversation-africa', name: 'The Conversation (Africa)', url: 'https://theconversation.com/africa/', feeds: ['https://theconversation.com/africa/articles.atom'], category: 'World News', categories: ['World News', 'Science', 'Environment', 'Positive News', 'Technology', 'Business'], limit: 2, contentKind: 'news', tier: 'tier-1', weight: 0.9 },
+  { id: 'csmonitor', name: 'Christian Science Monitor', url: 'https://www.csmonitor.com/', feeds: ['https://rss.csmonitor.com/feeds/all'], category: 'World News', limit: 2, contentKind: 'news', tier: 'tier-1', weight: 0.9 },
 
   // --- Business (markets, energy and petrol prices, the cybersecurity industry) ---
   { id: 'tagesschau-wirtschaft', name: 'tagesschau Wirtschaft', url: 'https://www.tagesschau.de/wirtschaft/', feeds: ['https://www.tagesschau.de/wirtschaft/index~rss2.xml'], excludeUrl: /\/multimedia\//i, excludeTitle: TAGESSCHAU_PROGRAMMES, lang: 'de', category: 'Business', limit: 2, contentKind: 'business', tier: 'tier-1', weight: 0.95 },
@@ -77,6 +90,8 @@ export const SOURCES: SourceDef[] = [
   { id: 'goodnewsnetwork', name: 'Good News Network', url: 'https://www.goodnewsnetwork.org', feeds: ['https://www.goodnewsnetwork.org/feed/'], category: 'Positive News', limit: 2, contentKind: 'positive-news', tier: 'tier-2', weight: 0.8 },
   // Constructive journalism: a problem together with what is working against it.
   { id: 'positive-news', name: 'Positive News', url: 'https://www.positive.news/', feeds: ['https://www.positive.news/feed/'], category: 'Positive News', limit: 2, contentKind: 'positive-news', tier: 'tier-1', weight: 0.85 },
+  // Constructive journalism: stories about progress and solutions.
+  { id: 'reasonstobecheerful', name: 'Reasons to be Cheerful', url: 'https://reasonstobecheerful.world/', feeds: ['https://reasonstobecheerful.world/feed/'], category: 'Positive News', limit: 2, contentKind: 'positive-news', tier: 'tier-2', weight: 0.85 },
 
   // --- Travel (curated, see CURATED_AREAS in dailyFeed.ts) ---
   // Inspiration rather than news: articles up to ~6 months old. `limit` is each source's share of the
@@ -93,6 +108,22 @@ export const SOURCE_IDS: string[] = SOURCES.map((s) => s.id);
 export const SOURCES_BY_ID: Record<string, SourceDef> = Object.fromEntries(
   SOURCES.map((s) => [s.id, s]),
 );
+
+/**
+ * The site section an article is filed under. Single-category sources are
+ * fixed by configuration, as before. Multi-category sources (see
+ * `categories`) take the highest-confidence enriched area among their
+ * allowed categories, falling back to `category` when none matches.
+ */
+export function primaryAreaFor(def: SourceDef, areas: Array<{ area: string; confidence: number }>): Area {
+  if (def.categories?.length) {
+    const match = [...areas]
+      .sort((a, b) => b.confidence - a.confidence)
+      .find((a) => (def.categories as readonly string[]).includes(a.area));
+    if (match) return match.area as Area;
+  }
+  return def.category;
+}
 
 /** Shape of a row in the `Source` table for a configured source. */
 export function toSourceRecord(s: SourceDef) {
