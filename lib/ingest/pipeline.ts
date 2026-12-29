@@ -401,6 +401,8 @@ async function prepareArticle(c: Candidate, deadline: number, enrichOpts: Enrich
       lang,
       summary: enrichment.summary,
       importance: enrichment.importance,
+      topicType: enrichment.topicType,
+      tone: enrichment.tone,
       forYou: enrichment.forYou,
       fromTeaser: isSnippet({ excerpt: raw.excerpt, content }),
       areas: enrichment.areas.map((a) => a.area).join(','),

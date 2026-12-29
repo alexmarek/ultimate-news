@@ -55,6 +55,10 @@ model Article {
   fromTeaser      Boolean  @default(false)
   areas           String
   primaryArea     String
+  /// Story type for brief balancing (lib/topicTone.ts: politics, conflict, ...); null for pre-classification articles and fallback summaries.
+  topicType       String?
+  /// negative | neutral | constructive (lib/topicTone.ts); null for pre-classification articles and fallback summaries.
+  tone            String?
   areaConfidences String?
   topics          String
   entities        String
