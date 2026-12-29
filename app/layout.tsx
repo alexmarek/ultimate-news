@@ -4,15 +4,15 @@ import './globals.css';
 
 const newsreader = localFont({
   src: [
-    { path: './2026-11-13-fonts/2026-11-13-newsreader-variable.ttf', weight: '200 800', style: 'normal' },
-    { path: './2026-11-13-fonts/2026-11-13-newsreader-italic-variable.ttf', weight: '200 800', style: 'italic' },
+    { path: './2026-11-13-fonts/2026-11-13-newsreader-variable.woff2', weight: '200 800', style: 'normal' },
+    { path: './2026-11-13-fonts/2026-11-13-newsreader-italic-variable.woff2', weight: '200 800', style: 'italic' },
   ],
   variable: '--font-newsreader',
   display: 'swap',
 });
 
 const libreFranklin = localFont({
-  src: './2026-11-13-fonts/2026-11-13-libre-franklin-variable.ttf',
+  src: './2026-11-13-fonts/2026-11-13-libre-franklin-variable.woff2',
   weight: '100 900',
   variable: '--font-libre-franklin',
   display: 'swap',

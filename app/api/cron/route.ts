@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
 import { prisma } from '@/lib/db';
 import { checkSources, runIngest, seedSources } from '@/lib/ingest/pipeline';
 import { freshCutoff } from '@/lib/config/dailyFeed';
@@ -57,6 +58,7 @@ export async function GET(req: NextRequest) {
     await seedSources();
     const sources = await prisma.source.findMany({ where: { isActive: true } });
     const { status, body } = await runIngest(sources);
+    if (status === 200) revalidateTag('home-feed');
     // Independent of the articles: a market data failure never fails the ingest.
     const markets = await refreshMarkets().catch((e) => ({ error: e instanceof Error ? e.message : String(e) }));
     return NextResponse.json({ ...body, markets }, { status });
