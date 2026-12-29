@@ -1,6 +1,10 @@
 # Handoff — ultimate-news
 
-**Updated:** 2026-11-14 (release integration in progress)
+**Updated:** 2026-12-28 (PR 1 home-page speed green in CI, PR 2 brief/source balance ready for review)
+
+## Brief and source balance (PR 2, branch `agent/2026-12-28-brief-balance`)
+
+Enrichment classifies `topicType` and `tone` (whitelisted, nullable `String?` on `Article`, migration `20261228_add_topic_type_tone`, not yet applied anywhere). The brief now admits Science and Positive News, caps politics/conflict at two of five by topic type (importance-5 majors exempt), and guarantees a constructive story when one is available. New sources: The Conversation Europe/Africa (multi-category via `SourceDef.categories` + `primaryAreaFor`), Christian Science Monitor, Reasons to be Cheerful; FAZ/EUobserver/Politico reduced. See `docs/2026-12-28-brief-balance-notes.md` for owner steps (migration, dry runs, real-data before/after — all [Unverified]).
 
 ## Current state
 Next.js and Prisma news aggregator, deployed on Vercel. The evidence-based fact checker is in progress. Alex created a Neon `development` child branch and reported that the local site runs against it. `.env` and `.env.local` contain production configuration. Alex configured `.env.development.local` for local Next.js development. The approved fact-check schema transaction ran on the development branch and a separate read-only inventory confirmed all nine tables.
