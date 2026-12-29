@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SOURCES, SOURCES_BY_ID, toSourceRecord } from '@/lib/config/sources';
+import { SOURCES, SOURCES_BY_ID, primaryAreaFor, toSourceRecord } from '@/lib/config/sources';
 import { DAILY_FEED_TARGETS, MAX_ARTICLE_AGE_DAYS, freshCutoff, maxAgeMsFor, visibleArticleFilter } from '@/lib/config/dailyFeed';
 import { AREAS } from '@/lib/types';
 
@@ -53,12 +53,13 @@ test('News On Japan uses the requested RSS feed', () => {
 });
 
 test('daily quotas: world news is the largest section, six travel picks, no music or sport', () => {
-  assert.equal(DAILY_FEED_TARGETS['World News'], 14);
+  assert.equal(DAILY_FEED_TARGETS['World News'], 17);
   assert.equal(DAILY_FEED_TARGETS.Business, 6);
   assert.equal(DAILY_FEED_TARGETS.Travel, 6);
   assert.equal(DAILY_FEED_TARGETS.Music, 0);
   assert.equal(DAILY_FEED_TARGETS.Sport, 0);
   assert.equal(DAILY_FEED_TARGETS.Environment, 4);
+  assert.equal(DAILY_FEED_TARGETS['Positive News'], 6);
   assert.ok(SOURCES_BY_ID.tagesschau.excludeUrl?.test('https://www.sportschau.de/regional/wdr/x-100.html'));
   assert.ok(!SOURCES_BY_ID.tagesschau.excludeUrl?.test('https://www.tagesschau.de/ausland/x-100.html'));
   for (const t of ['tagesthemen', 'tagesschau in 100 Sekunden', 'Wirtschaft vor acht vom 13.10.2026']) {
@@ -86,6 +87,34 @@ test('category targets equal the sum of source limits (curated travel: its pick 
     const sum = SOURCES.filter((s) => s.category === area).reduce((n, s) => n + s.limit, 0);
     assert.equal(DAILY_FEED_TARGETS[area], sum, area);
   }
+});
+
+test('new sources are configured with the verified feeds; FAZ, EUobserver and Politico are reduced; no BBC', () => {
+  assert.deepEqual(SOURCES_BY_ID['conversation-europe'].feeds, ['https://theconversation.com/europe/articles.atom']);
+  assert.deepEqual(SOURCES_BY_ID['conversation-africa'].feeds, ['https://theconversation.com/africa/articles.atom']);
+  assert.deepEqual(SOURCES_BY_ID.csmonitor.feeds, ['https://rss.csmonitor.com/feeds/all']);
+  assert.deepEqual(SOURCES_BY_ID.reasonstobecheerful.feeds, ['https://reasonstobecheerful.world/feed/']);
+  assert.equal(SOURCES_BY_ID['conversation-europe'].url, 'https://theconversation.com/europe/');
+  assert.equal(SOURCES_BY_ID['conversation-africa'].url, 'https://theconversation.com/africa/');
+  assert.equal(SOURCES_BY_ID.csmonitor.category, 'World News');
+  assert.equal(SOURCES_BY_ID.reasonstobecheerful.category, 'Positive News');
+  for (const id of ['conversation-europe', 'conversation-africa', 'csmonitor', 'reasonstobecheerful']) {
+    assert.equal(SOURCES_BY_ID[id].limit, 2, id);
+    assert.equal(SOURCES_BY_ID[id].scrape, undefined, id);
+  }
+  assert.equal(SOURCES_BY_ID.faz.limit, 2);
+  assert.equal(SOURCES_BY_ID.euobserver.limit, 1);
+  assert.equal(SOURCES_BY_ID['politico-europe'].limit, 1);
+  assert.equal(SOURCES.some((s) => /bbc/i.test(s.id) || /bbc/i.test(s.name)), false);
+});
+
+test('primaryAreaFor: fixed category for single-section sources, highest-confidence allowed area otherwise', () => {
+  assert.equal(primaryAreaFor(SOURCES_BY_ID.theverge, [{ area: 'World News', confidence: 0.9 }]), 'Technology');
+  const conv = SOURCES_BY_ID['conversation-europe'];
+  assert.equal(primaryAreaFor(conv, [{ area: 'World News', confidence: 0.4 }, { area: 'Science', confidence: 0.9 }]), 'Science');
+  assert.equal(primaryAreaFor(conv, [{ area: 'Travel', confidence: 0.9 }, { area: 'Environment', confidence: 0.6 }]), 'Environment');
+  assert.equal(primaryAreaFor(conv, [{ area: 'Travel', confidence: 0.9 }]), 'World News');
+  assert.equal(primaryAreaFor(conv, []), 'World News');
 });
 
 test('toSourceRecord produces a DB row', () => {

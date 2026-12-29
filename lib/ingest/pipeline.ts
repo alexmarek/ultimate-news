@@ -19,7 +19,7 @@
 import Parser from 'rss-parser';
 import type { Prisma, Source } from '@prisma/client';
 import { prisma } from '@/lib/db';
-import { SOURCES, SOURCE_IDS, toSourceRecord, type SourceDef } from '@/lib/config/sources';
+import { SOURCES, SOURCE_IDS, primaryAreaFor, toSourceRecord, type SourceDef } from '@/lib/config/sources';
 import { CURATED_AREAS, DAILY_FEED_TARGETS, MAX_ARTICLE_AGE_DAYS, maxAgeMsFor } from '@/lib/config/dailyFeed';
 import { pickCurated } from '@/lib/curate';
 import type { RawArticle } from '@/lib/types';
@@ -283,6 +283,8 @@ export async function checkSources(now: number = Date.now(), only?: string[], en
             publishable: prepared.publishable,
             title: row.title,
             importance: row.importance,
+            topicType: row.topicType,
+            tone: row.tone,
             forYou: row.forYou,
             inspiration: prepared.inspiration,
             fromTeaser: row.fromTeaser,
@@ -361,7 +363,9 @@ async function prepareArticle(c: Candidate, deadline: number, enrichOpts: Enrich
     excerpt: raw.excerpt,
     content: content || undefined,
     publishedAt: raw.publishedAt,
-    section: def.category,
+    // Multi-category sources hand the model the allowed sections; the filing
+    // section is then derived from its classification (see primaryAreaFor).
+    section: def.categories?.length ? def.categories.join(' / ') : def.category,
   };
   const enrichment =
     Date.now() < deadline ? await enrichArticle(input, enrichOpts) : await enrichFallback(input, 'ingest time budget exhausted');
@@ -406,8 +410,10 @@ async function prepareArticle(c: Candidate, deadline: number, enrichOpts: Enrich
       forYou: enrichment.forYou,
       fromTeaser: isSnippet({ excerpt: raw.excerpt, content }),
       areas: enrichment.areas.map((a) => a.area).join(','),
-      // The category is fixed by the source configuration, not by the model.
-      primaryArea: def.category,
+      // Single-category sources are fixed by configuration; multi-category
+      // sources take the highest-confidence enriched area among their allowed
+      // categories, else the configured fallback.
+      primaryArea: primaryAreaFor(def, enrichment.areas),
       areaConfidences: JSON.stringify(enrichment.areas),
       topics: enrichment.topics.join(','),
       entities: enrichment.entities.join(','),
