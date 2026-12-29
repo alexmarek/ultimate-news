@@ -17,3 +17,18 @@ test('fills five brief slots with eligible stories from recent editions', () => 
   assert.ok(selected.some((article) => article.id === 'e'));
   assert.ok(!selected.some((article) => article.id === 'old' || article.id === 'future'));
 });
+
+test('ignores stories older than six days even though the feed payload carries them', () => {
+  // The home feed no longer caps publishedAt in SQL, so ten-day-old articles
+  // reach the brief candidates; the six-day pool must still exclude them.
+  const now = new Date('2026-12-29T10:00:00Z');
+  const articles = [
+    { id: 'stale', title: 'Ten-day-old summit concludes', primaryArea: 'World News', publishedAt: new Date('2026-12-19T09:00:00Z'), importance: 5 },
+    { id: 'fresh-a', title: 'Coastline restoration completes ahead of schedule', primaryArea: 'Environment', publishedAt: new Date('2026-12-29T08:00:00Z'), importance: 5 },
+    { id: 'fresh-b', title: 'Central bank holds rates as inflation eases', primaryArea: 'Business', publishedAt: new Date('2026-12-28T09:00:00Z'), importance: 4 },
+    { id: 'fresh-c', title: 'Parliament opens debate on coastal legislation', primaryArea: 'World News', publishedAt: new Date('2026-12-27T10:00:00Z'), importance: 4 },
+  ];
+  const selected = pickEditionBrief(articles, '2026-12-29', now);
+  assert.ok(selected.some((article) => article.id === 'fresh-a'));
+  assert.ok(!selected.some((article) => article.id === 'stale'));
+});

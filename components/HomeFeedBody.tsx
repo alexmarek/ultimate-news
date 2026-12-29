@@ -10,7 +10,7 @@ import type { HomeStory } from '@/lib/2026-12-28-home-story';
 import { distinctStories } from '@/lib/2026-11-13-distinct-stories';
 import { selectEdition } from '@/lib/2026-11-13-editions';
 import { pickEditionBrief } from '@/lib/2026-11-13-brief-candidates';
-import { previousDay, viewStories } from '@/lib/2026-12-29-feed-window';
+import { feedList, previousDay } from '@/lib/2026-12-29-feed-window';
 import { dayLabelParts } from '@/lib/groupByDay';
 import { readMarkets } from '@/lib/markets/snapshot';
 import { visibleMarkets } from '@/lib/markets/2026-11-22-visibility';
@@ -56,10 +56,12 @@ export default async function HomeFeedBody({ category, day, hideRead, readIds, n
   let stories = toStories(await homeFeedFor(now));
   if (hideRead) stories = stories.filter((story) => !readIds.has(story.id));
   if (category && category !== 'all') stories = stories.filter((story) => story.primaryArea === category);
-  // No day requested: a rolling window (36 h, extended to 60 h when fewer than
-  // 15 stories) replaces the newest calendar day. The brief keeps the un-windowed list.
-  const list = viewStories(stories, day, now);
+  // A category without a day lists all its stories (no window); the front page
+  // uses the rolling 36/60-hour window with a newest-edition fallback. The brief
+  // and edition expressions below keep the un-windowed list.
+  const list = feedList(stories, day, category, now);
   const frontView = day === undefined && (!category || category === 'all');
+  const categoryView = day === undefined && Boolean(category && category !== 'all');
   const edition = selectEdition(stories, day, now);
   const newest = selectEdition(stories, undefined, now).selected;
   const showBrief = (!category || category === 'all') && Boolean(edition.selected && newest && edition.selected.key === newest.key);
@@ -76,18 +78,18 @@ export default async function HomeFeedBody({ category, day, hideRead, readIds, n
   return <>
     {showBrief && !category && <Suspense fallback={<MobileMarketFallback />}><MarketPanelSlot variant="mobile" /></Suspense>}
     <AffectsYou total={affectsStories.length} hideRead={hideRead} stories={affectsStories.slice(0, 5).map((story) => ({ id: story.id, title: story.title, forYou: story.forYou, sourceName: story.source.name }))} />
-    {edition.selected ? <KeyboardNavWrapper articleIds={[...archive, ...offDuty].map((story) => story.id)}>
+    {edition.selected || categoryView ? <KeyboardNavWrapper articleIds={[...archive, ...offDuty].map((story) => story.id)}>
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10">
         <div>
           {showBrief && brief.length > 0 && <MorningBrief articles={brief} readIds={readIds} />}
           <section aria-labelledby="edition-heading" className={`${showBrief && brief.length ? 'mt-9' : ''} border-t-[3px] border-[var(--ink)] pt-3`}>
-            <h2 id="edition-heading" className="font-serif text-headline font-semibold">{frontView && showBrief ? 'More stories' : `${showBrief ? 'Also from ' : ''}${displayLabel}`}</h2>
-            <div className="mt-2">{archive.length ? archive.map((story, index) => card(story, index === 0 ? 'lead' : 'row')) : <p className="py-4 text-ui text-[var(--meta)]">{list.length === 0 && day === undefined ? 'No stories in the last 60 hours.' : 'No other stories in this edition.'}</p>}</div>
+            <h2 id="edition-heading" className="font-serif text-headline font-semibold">{categoryView ? category : frontView && showBrief ? 'More stories' : `${showBrief ? 'Also from ' : ''}${displayLabel}`}</h2>
+            <div className="mt-2">{archive.length ? archive.map((story, index) => card(story, index === 0 ? 'lead' : 'row')) : <p className="py-4 text-ui text-[var(--meta)]">{categoryView ? 'No stories in this category right now.' : 'No other stories in this edition.'}</p>}</div>
           </section>
         </div>
         <div className="space-y-8">{showBrief && !category && <Suspense fallback={<DesktopMarketFallback />}><MarketPanelSlot variant="desktop" /></Suspense>}{offDutyBlock}</div>
       </div>
-      <EditionNavigation newer={frontView ? null : edition.newer} older={frontView ? previousDay(now) : edition.older} category={category} hideRead={hideRead} />
+      {!categoryView && <EditionNavigation newer={frontView ? null : edition.newer} older={frontView ? previousDay(now) : edition.older} category={category} hideRead={hideRead} />}
     </KeyboardNavWrapper> : <p className="py-8 text-[var(--meta)]">No stories in the last six days.</p>}
   </>;
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { previousDay, viewStories, windowStories } from '@/lib/2026-12-29-feed-window';
+import { previousDay, feedList, windowStories } from '@/lib/2026-12-29-feed-window';
 
 // Fixed clock: Tue 29 Dec 2026, 10:00 UTC = 11:00 in the feed time zone (same calendar day in both).
 const NOW = new Date('2026-12-29T10:00:00Z');
@@ -26,10 +26,11 @@ test('exactly fifteen stays on the 36-hour window', () => {
   assert.deepEqual(ids(windowStories(stories, NOW)), Array.from({ length: 15 }, (_, i) => `s${i + 1}`));
 });
 
-test('an empty feed yields no stories on either path', () => {
+test('an empty feed yields no stories on any path', () => {
   assert.deepEqual(windowStories([], NOW), []);
-  assert.deepEqual(viewStories([], undefined, NOW), []);
-  assert.deepEqual(viewStories([], '2026-12-27', NOW), []);
+  assert.deepEqual(feedList([], undefined, undefined, NOW), []);
+  assert.deepEqual(feedList([], '2026-12-27', undefined, NOW), []);
+  assert.deepEqual(feedList([], undefined, 'Travel', NOW), []);
 });
 
 test("a requested day shows that day's edition, not the window", () => {
@@ -38,15 +39,39 @@ test("a requested day shows that day's edition, not the window", () => {
     { id: 'dec26', publishedAt: new Date('2026-12-26T15:00:00Z') }, // 67 h old: outside even the 60-hour window
     { id: 'dec25', publishedAt: new Date('2026-12-25T15:00:00Z') },
   ];
-  assert.deepEqual(ids(viewStories(stories, '2026-12-26', NOW)), ['dec26']);
-  assert.deepEqual(ids(viewStories(stories, '2026-12-25', NOW)), ['dec25']);
+  assert.deepEqual(ids(feedList(stories, '2026-12-26', undefined, NOW)), ['dec26']);
+  assert.deepEqual(ids(feedList(stories, '2026-12-25', undefined, NOW)), ['dec25']);
   // The same stories through the window keep only today's — the day path ignores the window.
   assert.deepEqual(ids(windowStories(stories, NOW)), ['today']);
 });
 
 test('a requested day with no stories falls back to the newest edition', () => {
   const stories = [{ id: 'today', publishedAt: new Date('2026-12-29T09:00:00Z') }];
-  assert.deepEqual(ids(viewStories(stories, '2026-12-24', NOW)), ['today']);
+  assert.deepEqual(ids(feedList(stories, '2026-12-24', undefined, NOW)), ['today']);
+});
+
+test('a category without a day lists all its stories, however old', () => {
+  const tenDaysAgo = 10 * 24; // both stories fall on Dec 19 in the feed time zone
+  const stories = [story('w1', tenDaysAgo), story('w2', tenDaysAgo + 6)];
+  assert.deepEqual(ids(feedList(stories, undefined, 'World News', NOW)), ['w1', 'w2']);
+});
+
+test('a 100-day-old Travel story stays on the Travel page, which has no window', () => {
+  // visibleArticleFilter allows curated categories up to 183 days; the JS list adds none.
+  const travel = { id: 't', publishedAt: new Date(NOW.getTime() - 100 * 24 * 3_600_000) };
+  assert.deepEqual(ids(feedList([travel], undefined, 'Travel', NOW)), ['t']);
+});
+
+test('the front page falls back to the newest edition when the window is empty', () => {
+  // Older than 60 h but inside the six-day edition window: the newest of them shows.
+  const stories = [
+    { id: 'dec25', publishedAt: new Date('2026-12-25T10:00:00Z') },
+    { id: 'dec24', publishedAt: new Date('2026-12-24T10:00:00Z') },
+  ];
+  assert.deepEqual(ids(feedList(stories, undefined, undefined, NOW)), ['dec25']);
+  // The window wins whenever it holds stories — no fallback then.
+  const mixed = [story('recent', 5), ...stories];
+  assert.deepEqual(ids(feedList(mixed, undefined, undefined, NOW)), ['recent']);
 });
 
 test('previousDay returns the calendar day before in the feed time zone', () => {

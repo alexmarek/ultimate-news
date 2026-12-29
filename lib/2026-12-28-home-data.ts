@@ -25,12 +25,14 @@ export interface HomeFeedDto {
 async function loadHomeFeed(day: string): Promise<HomeFeedDto> {
   // Noon UTC of the feed day: a deterministic reference instant, so the
   // cached payload for a day is identical no matter when it is first built.
+  // No extra publishedAt limit here: visibleArticleFilter already caps the
+  // age per category (14 days for news, longer for curated categories), and
+  // the front page, day pages and brief apply their own windows in JS.
   const ref = new Date(`${day}T12:00:00Z`);
-  const windowStart = new Date(ref.getTime() - 7 * 24 * 60 * 60 * 1000);
   const feedFilter = visibleArticleFilter(ref.getTime());
   const [rows, categoryRows, latest] = await Promise.all([
     prisma.article.findMany({
-      where: { ...feedFilter, publishedAt: { gte: windowStart } },
+      where: feedFilter,
       orderBy: { publishedAt: 'desc' },
       select: {
         id: true,
