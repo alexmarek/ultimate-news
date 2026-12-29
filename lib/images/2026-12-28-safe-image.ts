@@ -41,7 +41,30 @@ export interface FetchPublicImageOptions {
   hop?: (url: URL, address: Address, maxBytes: number, signal: AbortSignal) => Promise<ImageHopResult>;
 }
 
-const ALLOWED_IMAGE_TYPES = /^image\/(?:jpeg|png|webp|gif|avif)(?:;|$)/i;
+const ALLOWED_IMAGE_TYPES = /^image\/(?:jpeg|jpg|pjpeg|png|webp|gif|avif)(?:;|$)/i;
+const OCTET_STREAM_TYPES = /^(?:application|binary)\/octet-stream(?:;|$)/i;
+
+/** True when the first bytes match a JPEG, PNG, WebP, GIF or AVIF header. */
+export function hasImageMagicBytes(body: Buffer): boolean {
+  if (body.byteLength >= 3 && body[0] === 0xff && body[1] === 0xd8 && body[2] === 0xff) return true; // JPEG
+  if (body.byteLength >= 8 && body[0] === 0x89 && body[1] === 0x50 && body[2] === 0x4e && body[3] === 0x47
+    && body[4] === 0x0d && body[5] === 0x0a && body[6] === 0x1a && body[7] === 0x0a) return true; // PNG
+  if (body.byteLength >= 12 && body.toString('ascii', 0, 4) === 'RIFF' && body.toString('ascii', 8, 12) === 'WEBP') return true; // WebP
+  if (body.byteLength >= 6 && (body.toString('ascii', 0, 6) === 'GIF87a' || body.toString('ascii', 0, 6) === 'GIF89a')) return true; // GIF
+  if (body.byteLength >= 12 && body.toString('ascii', 4, 8) === 'ftyp'
+    && (body.toString('ascii', 8, 12) === 'avif' || body.toString('ascii', 8, 12) === 'avis')) return true; // AVIF
+  return false;
+}
+
+/**
+ * Explicit image types are accepted on the header alone. `octet-stream`
+ * (some CDNs mislabel images) is accepted only when the magic bytes prove
+ * the body is an image, so non-image bytes cannot slip through the proxy.
+ */
+export function isAcceptedImageType(contentType: string, body?: Buffer): boolean {
+  if (ALLOWED_IMAGE_TYPES.test(contentType)) return true;
+  return OCTET_STREAM_TYPES.test(contentType) && body !== undefined && hasImageMagicBytes(body);
+}
 
 async function defaultHop(url: URL, address: Address, maxBytes: number, signal: AbortSignal): Promise<ImageHopResult> {
   const lookup: LookupFunction = (_hostname, _options, callback) => callback(null, address.address, address.family as 4 | 6);
@@ -58,7 +81,7 @@ async function defaultHop(url: URL, address: Address, maxBytes: number, signal: 
       const location = res.headers.location;
       const contentType = res.headers['content-type'] ?? '';
       if (status >= 300 && status < 400) { res.resume(); resolve({ status, location, contentType, body: Buffer.alloc(0) }); return; }
-      if (status < 200 || status >= 300 || !ALLOWED_IMAGE_TYPES.test(contentType)) {
+      if (status < 200 || status >= 300 || (!ALLOWED_IMAGE_TYPES.test(contentType) && !OCTET_STREAM_TYPES.test(contentType))) {
         res.destroy();
         reject(new ImageFetchError(404, 'Image not found'));
         return;
@@ -72,7 +95,11 @@ async function defaultHop(url: URL, address: Address, maxBytes: number, signal: 
         parts.push(chunk);
       });
       res.on('error', reject);
-      res.on('end', () => resolve({ status, location, contentType, body: Buffer.concat(parts) }));
+      res.on('end', () => {
+        const body = Buffer.concat(parts);
+        if (OCTET_STREAM_TYPES.test(contentType) && !hasImageMagicBytes(body)) { reject(new ImageFetchError(404, 'Unsupported image type')); return; }
+        resolve({ status, location, contentType, body });
+      });
     });
     req.on('error', reject);
     req.end();
@@ -123,7 +150,7 @@ export async function fetchPublicImage(input: string, opts: FetchPublicImageOpti
         continue;
       }
       if (result.status < 200 || result.status >= 300) throw new ImageFetchError(404, 'Image not found');
-      if (!ALLOWED_IMAGE_TYPES.test(result.contentType)) throw new ImageFetchError(404, 'Unsupported image type');
+      if (!isAcceptedImageType(result.contentType, result.body)) throw new ImageFetchError(404, 'Unsupported image type');
       if (result.body.byteLength === 0) throw new ImageFetchError(404, 'Empty image');
       if (result.body.byteLength > maxBytes) throw new ImageFetchError(404, 'Image too large');
       return result.body;

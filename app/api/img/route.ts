@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
     return new NextResponse(new Uint8Array(webpBuffer), {
       headers: {
         'Content-Type': 'image/webp',
-        'Cache-Control': `public, max-age=${ONE_WEEK}, immutable`,
+        'Cache-Control': `public, max-age=${ONE_WEEK}, s-maxage=${ONE_WEEK}, immutable`,
         'Access-Control-Allow-Origin': '*',
       },
     });

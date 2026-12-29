@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fetchPublicImage, ImageFetchError, type ImageHopResult } from './2026-12-28-safe-image';
+import { fetchPublicImage, hasImageMagicBytes, isAcceptedImageType, ImageFetchError, type ImageHopResult } from './2026-12-28-safe-image';
 
 const PUBLIC = async () => [{ address: '93.184.216.34', family: 4 }];
 
@@ -57,6 +57,47 @@ test('an oversize body answers 404', async () => {
     resolver: PUBLIC,
     maxBytes: 4,
     hop: scriptedHop([{ status: 200, contentType: 'image/png', body: Buffer.alloc(10) }]),
+  }), 404);
+});
+
+test('accepts image/jpg and image/pjpeg on the header alone', async () => {
+  for (const contentType of ['image/jpg', 'image/pjpeg', 'image/pjpeg; charset=binary']) {
+    const hopResult: ImageHopResult = { status: 200, contentType, body: Buffer.from([0xff, 0xd8, 0xff]) };
+    const body = await fetchPublicImage('https://cdn.example.com/a.jpg', { resolver: PUBLIC, hop: scriptedHop([hopResult]) });
+    assert.deepEqual(body, hopResult.body);
+  }
+});
+
+const MAGIC_BODIES: Array<[string, Buffer]> = [
+  ['jpeg', Buffer.from([0xff, 0xd8, 0xff, 0xe0])],
+  ['png', Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])],
+  ['webp', Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBP')])],
+  ['gif87a', Buffer.from('GIF87a')],
+  ['gif89a', Buffer.from('GIF89a')],
+  ['avif', Buffer.concat([Buffer.alloc(4), Buffer.from('ftypavif')])],
+  ['avis', Buffer.concat([Buffer.alloc(4), Buffer.from('ftypavis')])],
+];
+
+test('accepts octet-stream only when the magic bytes are an image', async () => {
+  for (const [name, body] of MAGIC_BODIES) {
+    assert.equal(hasImageMagicBytes(body), true, name);
+    for (const contentType of ['application/octet-stream', 'binary/octet-stream; charset=binary']) {
+      const hopResult: ImageHopResult = { status: 200, contentType, body };
+      const fetched = await fetchPublicImage('https://cdn.example.com/img', { resolver: PUBLIC, hop: scriptedHop([hopResult]) });
+      assert.deepEqual(fetched, body, `${contentType} ${name}`);
+    }
+  }
+  assert.equal(hasImageMagicBytes(Buffer.from('<html/>')), false);
+  assert.equal(hasImageMagicBytes(Buffer.alloc(0)), false);
+  assert.equal(isAcceptedImageType('application/octet-stream'), false);
+  assert.equal(isAcceptedImageType('application/octet-stream', Buffer.from('<html/>')), false);
+  await expectStatus(fetchPublicImage('https://cdn.example.com/img', {
+    resolver: PUBLIC,
+    hop: scriptedHop([{ status: 200, contentType: 'application/octet-stream', body: Buffer.from('<html/>') }]),
+  }), 404);
+  await expectStatus(fetchPublicImage('https://cdn.example.com/img', {
+    resolver: PUBLIC,
+    hop: scriptedHop([{ status: 200, contentType: 'binary/octet-stream', body: Buffer.alloc(0) }]),
   }), 404);
 });
 
